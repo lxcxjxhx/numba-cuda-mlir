@@ -386,6 +386,10 @@ def _nvvm_options(cc: str, target_options=None, **extra) -> dict:
         return opts
     if target_options.get("fastmath"):
         opts.update({"ftz": True, "fma": True, "prec_div": False, "prec_sqrt": False})
+    # An explicit ``fma`` overrides the value ``fastmath`` implies.
+    fma = target_options.get("fma")
+    if fma is not None:
+        opts["fma"] = fma
     # Note: we intentionally omit -g and -generate-line-info here.
     # Our MLIR pipeline embeds DWARF metadata (DICompileUnit, DISubprogram, DILocation)
     # into the LLVM IR when debug=True or lineinfo=True. libnvvm honors that metadata
@@ -644,7 +648,7 @@ def get_lto_ptx(cres, linker=None, target_options=None) -> str:
             ftz=target_options.get("fastmath") or None,
             prec_div=False if target_options.get("fastmath") else None,
             prec_sqrt=False if target_options.get("fastmath") else None,
-            fma=target_options.get("fastmath") or None,
+            fma=target_options.get("fma"),
             optimization_level=int(target_options.get("opt_level", 3)),
             ptxas_options=target_options.get("ptxas_options", None),
             max_registers=target_options.get("max_registers", None),

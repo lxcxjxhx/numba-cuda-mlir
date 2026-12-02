@@ -355,6 +355,7 @@ def compile_ptx(
     abi_info=None,
     forceinline=False,
     launch_bounds=None,
+    fma=None,
 ):
     """Compile a Python function to PTX for a given signature."""
     return compile(
@@ -371,6 +372,7 @@ def compile_ptx(
         output="ptx",
         forceinline=forceinline,
         launch_bounds=launch_bounds,
+        fma=fma,
     )
 
 
@@ -388,6 +390,7 @@ def compile(
     output="ptx",
     forceinline=False,
     launch_bounds=None,
+    fma=None,
 ):
     """Compile a Python function to PTX or LTO-IR (numba-cuda compatible API)."""
     # Validate output type
@@ -411,6 +414,8 @@ def compile(
         targetoptions["device"] = device
     if fastmath:
         targetoptions["fastmath"] = fastmath
+    if fma is not None:
+        targetoptions["fma"] = fma
     if cc is not None:
         targetoptions["cc"] = cc
     if opt is not None:

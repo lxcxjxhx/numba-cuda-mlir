@@ -277,6 +277,18 @@ def _get_schema() -> tuple[MLIRJITOption, ...]:
             help="Use faster approximations for floating-point arithmetic",
         ),
         MLIRJITOption(
+            name="fma",
+            types=(bool, type(None)),
+            default_value=None,
+            help=(
+                "Contract a multiply and an add into a fused multiply-add. "
+                "libNVVM contracts by default, so False keeps `a * b + c` as a "
+                "separate multiply and add, which error-free transformations and "
+                "reproducible results need. Applies to sm_100 and newer; see #220 "
+                "for the older targets. Defaults to True when fastmath is set."
+            ),
+        ),
+        MLIRJITOption(
             name="device",
             types=bool,
             default_value=False,
@@ -579,6 +591,10 @@ def verify_target_options(kws: dict[str, Any]) -> dict[str, Any]:
         targetoptions["fastmath"] = targetoptions["fast_math"]
     if targetoptions.get("opt") is not None:
         targetoptions["opt_level"] = 3 if targetoptions["opt"] else 0
+    # An explicit ``fma`` wins over the value ``fastmath`` implies; leaving it
+    # unset lets NVVM contract, which is its own default.
+    if targetoptions.get("fma") is None and targetoptions.get("fastmath"):
+        targetoptions["fma"] = True
 
     opt_level = targetoptions.get("opt_level", 3)
     if targetoptions.get("debug") and opt_level > 0:

@@ -38,3 +38,25 @@ The CUDA target implements :ref:`fast-math` behavior with two differences.
   - :func:`math.log10`: Implemented using `__nv_fast_log10f <https://docs.nvidia.com/cuda/libdevice-users-guide/__nv_fast_log10f.html>`_.
   - :func:`math.log`: Implemented using `__nv_fast_logf <https://docs.nvidia.com/cuda/libdevice-users-guide/__nv_fast_logf.html>`_.
   - :func:`math.pow`: Implemented using `__nv_fast_powf <https://docs.nvidia.com/cuda/libdevice-users-guide/__nv_fast_powf.html>`_.
+
+Turning off FMA contraction only
+--------------------------------
+
+``fastmath`` is all-or-nothing. To keep every other fast-math behaviour off and
+still stop the compiler from contracting ``a * b + c`` into a fused multiply-add,
+set ``fma=False`` on the :func:`@jit decorator <numba.cuda.jit>` or pass it to
+:func:`numba.cuda.compile_ptx` and :func:`numba.cuda.compile`:
+
+.. code-block:: python
+
+   @cuda.jit(fma=False)
+   def compensated_dot(a, b, out):
+       # Kahan summation: every product stays separate from the running sum.
+       ...
+
+``fma=None`` (the default) leaves the choice to libNVVM, which contracts
+``a * b + c``. ``fma=True`` requests contraction even when ``fastmath`` is off,
+so ``fastmath=True, fma=False`` disables only the contraction. The option is
+forwarded to libNVVM on ``sm_100`` and newer; on older targets the IR takes the
+LLVM 7 path, which does not carry per-option NVVM flags yet (issue #220).
+
