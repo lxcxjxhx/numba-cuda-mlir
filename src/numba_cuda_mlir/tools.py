@@ -30,21 +30,32 @@ def resolve_gpu_target(targetoptions: dict | None = None) -> dict[str, object]:
     if targetoptions is None:
         targetoptions = {}
 
-    host_cc = get_gpu_compute_capability(tuple)
-    host_specific_cc = (*host_cc, "a") if host_cc >= (9, 0) else host_cc
-    host_arch = format_arch(host_specific_cc)
+    # The host GPU is only queried when it decides something: the target for a
+    # full compile, and the architecture ptxas uses when the requested one is
+    # older than the local device. A PTX-only compile with an explicit target
+    # never touches the driver, so it works on hosts without a GPU.
+    compile_output = targetoptions.get("_compile_output")
     chip = targetoptions.get("chip")
     if chip:
         arch = chip
         cc = parse_compute_capability(arch)
         arch_suffix = arch.removeprefix(f"sm_{cc[0]}{cc[1]}")
         arch_specific_cc = (*cc, arch_suffix) if arch_suffix in ("a", "f") else cc
+        if compile_output is None:
+            host_cc = get_gpu_compute_capability(tuple)
+            host_specific_cc = (*host_cc, "a") if host_cc >= (9, 0) else host_cc
+        else:
+            host_cc = cc
+            host_specific_cc = arch_specific_cc
     else:
+        host_cc = get_gpu_compute_capability(tuple)
+        host_specific_cc = (*host_cc, "a") if host_cc >= (9, 0) else host_cc
         cc = host_cc
-        arch = host_arch
+        arch = format_arch(host_specific_cc)
         arch_specific_cc = host_specific_cc
+    host_arch = format_arch(host_specific_cc)
 
-    if cc < host_cc and targetoptions.get("_compile_output") is None:
+    if cc < host_cc and compile_output is None:
         linker_cc = host_specific_cc
         linker_arch = host_arch
     else:
